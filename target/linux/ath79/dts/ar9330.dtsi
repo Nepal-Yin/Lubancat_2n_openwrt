@@ -120,7 +120,6 @@
 
 			interrupts = <3>;
 			resets = <&rst 5>;
-			reset-names = "usb-host";
 
 			phy-names = "usb-phy";
 			phys = <&usb_phy>;
@@ -154,10 +153,14 @@
 		};
 
 		wmac: wmac@18100000 {
-			compatible = "qca,ar9330-wmac";
-			reg = <0x18100000 0x20000>;
+			compatible = "qca,ar9330-wifi";
+			reg = <0x18100000 0x20000>,
+			      <0x180600ac 0x4>;
 
 			interrupts = <2>;
+
+			clocks = <&pll ATH79_CLK_REF>;
+			resets = <&rst 11>;
 
 			status = "disabled";
 		};
@@ -166,7 +169,7 @@
 	usb_phy: usb-phy {
 		compatible = "qca,ar7200-usb-phy";
 
-		reset-names = "usb-phy", "usb-suspend-override";
+		reset-names = "phy", "suspend-override";
 		resets = <&rst 4>, <&rst 3>;
 
 		#phy-cells = <0>;
@@ -222,6 +225,7 @@
 
 	pll-data = <0x00110000 0x00001099 0x00991099>;
 	phy-mode = "gmii";
+	builtin-switch;
 
 	resets = <&rst 13>;
 	reset-names = "mac";

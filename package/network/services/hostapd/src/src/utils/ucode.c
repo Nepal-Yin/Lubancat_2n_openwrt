@@ -3,6 +3,7 @@
 #include "utils/eloop.h"
 #include "crypto/crypto.h"
 #include "crypto/sha1.h"
+#include "crypto/sha256.h"
 #include "common/ieee802_11_common.h"
 #include <linux/netlink.h>
 #include <linux/genetlink.h>
@@ -13,7 +14,6 @@
 
 static uc_value_t *registry;
 static uc_vm_t vm;
-static struct uloop_timeout gc_timer;
 static struct udebug ud;
 static struct udebug_buf ud_log, ud_nl[3];
 static const struct udebug_buf_meta meta_log = {
@@ -70,21 +70,16 @@ static struct udebug_ubus_ring udebug_rings[] = {
 char *udebug_service;
 struct udebug_ubus ud_ubus;
 
-static void uc_gc_timer(struct uloop_timeout *timeout)
-{
-	ucv_gc(&vm);
-}
-
 uc_value_t *uc_wpa_printf(uc_vm_t *vm, size_t nargs)
 {
 	uc_value_t *level = uc_fn_arg(0);
-	uc_value_t *ret, **args;
+	uc_value_t *ret;
 	uc_cfn_ptr_t _sprintf;
 	int l = MSG_INFO;
-	int i, start = 0;
+	int start = 0;
 
 	_sprintf = uc_stdlib_function("sprintf");
-	if (!sprintf)
+	if (!_sprintf)
 		return NULL;
 
 	if (ucv_type(level) == UC_INTEGER) {
@@ -144,6 +139,9 @@ uc_value_t *uc_wpa_freq_info(uc_vm_t *vm, size_t nargs)
 	case 2:
 		chanwidth = CONF_OPER_CHWIDTH_160MHZ;
 		break;
+	case 3:
+		chanwidth = CONF_OPER_CHWIDTH_320MHZ;
+		break;
 	default:
 		return NULL;
 	}
@@ -174,9 +172,18 @@ uc_value_t *uc_wpa_freq_info(uc_vm_t *vm, size_t nargs)
 	ucv_object_add(ret, "hw_mode_str", ucv_string_new(modestr));
 	ucv_object_add(ret, "sec_channel", ucv_int64_new(sec_channel));
 	ucv_object_add(ret, "frequency", ucv_int64_new(freq_val));
+	ucv_object_add(ret, "oper_chwidth", ucv_int64_new(chanwidth));
 
-	if (!sec_channel)
+	if (!sec_channel && chanwidth != CONF_OPER_CHWIDTH_USE_HT)
 		return ret;
+
+	if (freq_val < 3000 || !sec_channel) {
+		ucv_object_add(ret, "center_seg0_idx",
+			       ucv_int64_new(freq_val < 3000 ? 0 : channel));
+		ucv_object_add(ret, "center_freq1",
+			       ucv_int64_new(freq_val + sec_channel * 10));
+		return ret;
+	}
 
 	if (freq_val >= 5900)
 		center_ofs = 0;
@@ -188,14 +195,10 @@ uc_value_t *uc_wpa_freq_info(uc_vm_t *vm, size_t nargs)
 	tmp_channel &= ~((8 << width) - 1);
 	center_idx = tmp_channel + center_ofs + (4 << width) - 1;
 
-	if (freq_val < 3000)
-		ucv_object_add(ret, "center_seg0_idx", ucv_int64_new(0));
-	else
-		ucv_object_add(ret, "center_seg0_idx", ucv_int64_new(center_idx));
+	ucv_object_add(ret, "center_seg0_idx", ucv_int64_new(center_idx));
 	center_idx = (center_idx - channel) * 5 + freq_val;
 	ucv_object_add(ret, "center_freq1", ucv_int64_new(center_idx));
 
-out:
 	return ret;
 }
 
@@ -253,7 +256,6 @@ uc_vm_t *wpa_ucode_create_vm(void)
 
 	uc_stdlib_load(uc_vm_scope_get(&vm));
 	eloop_add_uloop();
-	gc_timer.cb = uc_gc_timer;
 
 	return &vm;
 }
@@ -443,7 +445,6 @@ uc_value_t *wpa_ucode_global_init(const char *name, uc_resource_type_t *global_t
 
 int wpa_ucode_registry_add(uc_value_t *reg, uc_value_t *val)
 {
-	uc_value_t *data;
 	int i = 0;
 
 	while (ucv_array_get(reg, i))
@@ -484,9 +485,6 @@ uc_value_t *wpa_ucode_call(size_t nargs)
 {
 	if (uc_vm_call(&vm, true, nargs) != EXCEPTION_NONE)
 		return NULL;
-
-	if (!gc_timer.pending)
-		uloop_timeout_set(&gc_timer, 10);
 
 	return uc_vm_stack_pop(&vm);
 }

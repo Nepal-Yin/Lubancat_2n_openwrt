@@ -34,12 +34,12 @@ define Device/Default
   KERNEL_NAME := Image
   KERNEL := kernel-bin
   IMAGES := sdcard.img.gz
-  IMAGE/sdcard.img.gz := riscv-sdcard | append-metadata | gzip
+  IMAGE/sdcard.img.gz := riscv-sdcard | append-metadata | libdeflate-gzip
 endef
 
 define Device/FitImageGzip
 	KERNEL_SUFFIX := -fit-uImage.itb
-	KERNEL = kernel-bin | gzip | fit gzip $$(DTS_DIR)/$$(DEVICE_DTS).dtb
+	KERNEL = kernel-bin | libdeflate-gzip | fit gzip $$(DTS_DIR)/$$(DEVICE_DTS).dtb
 	KERNEL_NAME := Image
 endef
 
@@ -87,6 +87,7 @@ define Device/allwinner_d1-nezha
   DEVICE_MODEL := D1
   DEVICE_DTS := allwinner/sun20i-d1-nezha
   SUPPORTED_DEVICES += nezha
+  DEVICE_PACKAGES += kmod-gpio-pcf857x
   UBOOT := nezha
 endef
 TARGET_DEVICES += allwinner_d1-nezha

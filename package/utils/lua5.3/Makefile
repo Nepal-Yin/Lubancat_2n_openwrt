@@ -32,7 +32,7 @@ define Package/lua5.3/Default
   CATEGORY:=Languages
   TITLE:=Lua programming language (version 5.3)
   URL:=https://www.lua.org/
-  MAINTAINER:=Jo-Philipp Wich <jo@mein.io>
+  MAINTAINER:=
 endef
 
 define Package/lua5.3/Default/description
@@ -86,6 +86,7 @@ define Build/Compile
 		RANLIB="$(TARGET_CROSS)ranlib" \
 		INSTALL_ROOT=/usr \
 		CFLAGS="$(TARGET_CPPFLAGS) $(TARGET_CFLAGS)" \
+		MYLDFLAGS="$(TARGET_LDFLAGS)" \
 		PKG_VERSION=$(PKG_VERSION) \
 		linux
 	rm -rf $(PKG_INSTALL_DIR)

@@ -16,6 +16,13 @@ NO_EXPORT=1
 LOAD_STATE=1
 LIST_SEP=" "
 
+# check for valid hexdump and strip common separators and leading/trailing blanks
+# input can be single- or multi-line, separators can be none, dash, colon or one or more spaces/tabs
+hexdump_2hex() {
+	[ -z "$1" ] && return
+	echo -n "$1" | tr '\nA-F' ' a-f' | sed -nr '/^\s*[0-9a-f]{2}((\s+|[:-]?)[0-9a-f]{2})*\s*$/s/[[:space:]:-]*//pg'
+}
+
 # xor multiple hex values of the same length
 xor() {
 	local val
@@ -216,6 +223,10 @@ default_prerm() {
 	local filelist="${root}/usr/lib/opkg/info/${pkgname}.list"
 	[ -f "$root/lib/apk/packages/${pkgname}.list" ] && filelist="$root/lib/apk/packages/${pkgname}.list"
 
+	if [ -e "$root/lib/apk/packages/${pkgname}.alternatives" ]; then
+		update_alternatives remove "${pkgname}"
+	fi
+
 	if [ -f "$root/usr/lib/opkg/info/${pkgname}.prerm-pkg" ]; then
 		( . "$root/usr/lib/opkg/info/${pkgname}.prerm-pkg" )
 		ret=$?
@@ -352,8 +363,7 @@ default_postinst() {
 		add_group_and_user "${pkgname}"
 	fi
 
-	if [ -e "${root}/lib/apk/packages/${pkgname}.list" ]; then
-		filelist="${root}/lib/apk/packages/${pkgname}.list"
+	if [ -e "${root}/lib/apk/packages/${pkgname}.alternatives" ]; then
 		update_alternatives install "${pkgname}"
 	fi
 
@@ -371,6 +381,10 @@ default_postinst() {
 			/etc/init.d/sysctl restart
 		fi
 
+		if grep -m1 -q -s "^/usr/share/acl.d/" "$filelist"; then
+			killall -HUP ubusd 2>/dev/null
+		fi
+
 		if grep -m1 -q -s "^/etc/uci-defaults/" "$filelist"; then
 			[ -d /tmp/.uci ] || mkdir -p /tmp/.uci
 			for i in $(grep -s "^/etc/uci-defaults/" "$filelist"); do
@@ -379,7 +393,7 @@ default_postinst() {
 			uci commit
 		fi
 
-		rm -f /tmp/luci-indexcache
+		rm -f /tmp/luci-indexcache.*
 	fi
 
 	if [ -f "$root/usr/lib/opkg/info/${pkgname}.postinst-pkg" ]; then
@@ -394,6 +408,8 @@ default_postinst() {
 		else
 			if [ "$PKG_UPGRADE" != "1" ]; then
 				"$i" enable
+			elif ! "$i" enabled; then
+				continue
 			fi
 			"$i" start
 		fi
@@ -444,7 +460,7 @@ find_mmc_part() {
 	fi
 
 	for DEVNAME in /sys/block/$ROOTDEV/mmcblk*p*; do
-		PARTNAME="$(grep PARTNAME ${DEVNAME}/uevent | cut -f2 -d'=')"
+		PARTNAME="$(grep PARTNAME ${DEVNAME}/uevent | cut -f2 -d'=' 2>/dev/null)"
 		[ "$PARTNAME" = "$1" ] && echo "/dev/$(basename $DEVNAME)" && return 0
 	done
 }
@@ -531,6 +547,89 @@ cmdline_get_var() {
 		tmp=${cmdlinevar##${var}}
 		[ "=" = "${tmp:0:1}" ] && echo ${tmp:1}
 	done
+}
+
+profile_d_retire() {
+	local file="/etc/profile.d/$1"
+	local hash sum
+
+	[ -f "$file" ] || return 0
+	shift
+
+	hash="$(sha256sum "$file")"
+	hash="${hash%% *}"
+
+	for sum in "$@"; do
+		[ -n "$sum" ] || continue
+		case "$hash" in
+		"$sum"*)
+			rm -f "$file"
+			return 0
+			;;
+		esac
+	done
+}
+
+profile_migrate() {
+	local new="$1"
+	local hash
+
+	grep -qs /usr/lib/profile.d "$new" || return 0
+	grep -qs /usr/lib/profile.d /etc/profile && return 0
+
+	if [ -f /etc/profile ]; then
+		hash="$(sed 's|^export PATH=.*|export PATH="%PATH%"|' /etc/profile | sha256sum)"
+
+		# Start of the SHA-256 of every /etc/profile base-files has shipped
+		# since 18.06.2. 64 bits are plenty to tell an edited file from these.
+		case "${hash%% *}" in
+		# 1bd6b91e0f9f ("base-files: provide more tolerant xterm detection")
+		57d8cc95dad86bc0*) ;;
+		# 12020f8a95d2 ("base-files: Add /etc/shinit for non-login shell init")
+		e54cc63c8aad2a14*) ;;
+		# 7994461a5a1c ("base-files: replace fgrep with grep -F")
+		dbc7610b82221169*) ;;
+		# c19c31f7aa6f ("base-files: add migration information for APK")
+		be3494f6e207c57e*) ;;
+		# 6f9384f4a495 ("base-files: fix manger->manager typo")
+		efefdb102bde901f*) ;;
+		# eb71d1000968 ("base-files: split /etc/profile")
+		15b1b38c078682d8*) ;;
+		# 9b7ffed9ebbc ("base-files: allow to skip unwanted scripts")
+		5c0caa00f7c791af*) ;;
+		*)
+			mkdir -p /etc/profile.d
+			mv -f /etc/profile /etc/profile.d/profile.legacy
+			;;
+		esac
+	fi
+
+	cp "$new" /etc/profile
+}
+
+# lexically, without looking at the file system or following links
+path_normalize() {
+	local IFS=/
+	local part out= root= noglob=
+
+	case "$1" in /*) root=/ ;; esac
+	case "$-" in *f*) noglob=1 ;; esac
+	set -f
+	for part in $1; do
+		case "$part" in
+		""|.) ;;
+		..)
+			case "$out" in
+			""|..|*/..) [ -n "$root" ] || out="${out:+$out/}.." ;;
+			*/*) out="${out%/*}" ;;
+			*) out= ;;
+			esac
+			;;
+		*) out="${out:+$out/}$part" ;;
+		esac
+	done
+	[ -n "$noglob" ] || set +f
+	[ -n "$out" ] && echo "$root$out" || echo "${root:-.}"
 }
 
 [ -z "$IPKG_INSTROOT" ] && [ -f /lib/config/uci.sh ] && . /lib/config/uci.sh || true

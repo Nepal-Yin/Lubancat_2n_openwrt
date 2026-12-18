@@ -26,7 +26,7 @@ refresh_prebuilt_tools() {
 		exit 1
 	fi
 
-	refresh_timestamps "$HOST_STAGING_DIR_STAMP"
+    refresh_timestamps "$HOST_STAGING_DIR_STAMP"
 
 	return 0
 }
