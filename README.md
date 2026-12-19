@@ -10,11 +10,11 @@ apt autoremove -y
 ```
 cd /opt/
 
-git clone https://github.com/Nepal-Yin/openwrt.git
+git clone https://github.com/Nepal-Yin/Lubancat_2n_openwrt.git
 
 screen -S A1
 
-cd openwrt/
+cd Lubancat_2n_openwrt/
 
 ./scripts/feeds update -a
 ./scripts/feeds install -a
