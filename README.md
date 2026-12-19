@@ -20,8 +20,8 @@ swig texinfo uglifyjs unzip vim wget xmlto xxd xz-utils zlib1g-dev screen zstd
 ### 下载源代码，更新 feeds 并选择配置
 
 ```
-git clone -b v24.10 https://github.com/Nepal-Yin/LubanCatWrt.git
-cd LubanCatWrt
+git clone -b v24.10 https://github.com/Nepal-Yin/Lubancat_2n_openwrt.git
+cd Lubancat_2n_openwrt
 ./scripts/feeds update -a
 ./scripts/feeds install -a
 cat config/lubancat_defconfig > .config
