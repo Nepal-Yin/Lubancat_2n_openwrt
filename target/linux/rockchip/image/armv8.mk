@@ -29,7 +29,7 @@ endef
 
 define Device/rk3568
   SOC := rk3568
-  KERNEL_LOADADDR := 0x03200000
+  KERNEL_LOADADDR := 0x03000000
 endef
 
 define Device/rk3576
@@ -76,7 +76,7 @@ define Device/friendlyarm_nanopc-t4
   $(Device/rk3399)
   DEVICE_VENDOR := FriendlyARM
   DEVICE_MODEL := NanoPC T4
-  DEVICE_PACKAGES := brcmfmac-nvram-4356-sdio cypress-firmware-4356-sdio kmod-brcmfmac kmod-button-hotplug kmod-input-adc-keys
+  DEVICE_PACKAGES := brcmfmac-nvram-4356-sdio brcmfmac-firmware-4356-sdio kmod-brcmfmac kmod-button-hotplug kmod-input-adc-keys
 endef
 TARGET_DEVICES += friendlyarm_nanopc-t4
 
@@ -247,30 +247,6 @@ define Device/linkease_easepi-r1
   DEVICE_PACKAGES := blkdiscard block-mount kmod-button-hotplug kmod-input-adc-keys kmod-nvme kmod-r8169
 endef
 TARGET_DEVICES += linkease_easepi-r1
-
-define Device/embedfire_lubancat-2
-  $(Device/rk3568)
-  DEVICE_VENDOR := EmbedFire
-  DEVICE_MODEL := LubanCat-2
-  DEVICE_PACKAGES := kmod-r8169 -urngd kmod-ata-ahci
-endef
-TARGET_DEVICES += embedfire_lubancat-2
-
-define Device/embedfire_lubancat-2n
-  DEVICE_VENDOR := EmbedFire
-  DEVICE_MODEL := LubanCat-2N
-  $(Device/rk3568)
-  DEVICE_PACKAGES := kmod-r8125 -urngd kmod-ata-ahci
-endef
-TARGET_DEVICES += embedfire_lubancat-2n
-
-define Device/embedfire_lubancat-2io
-  DEVICE_VENDOR := EmbedFire
-  DEVICE_MODEL := LubanCat-2IO
-  $(Device/rk3568)
-  DEVICE_PACKAGES := kmod-r8169 -urngd kmod-ata-ahci
-endef
-TARGET_DEVICES += embedfire_lubancat-2io
 
 define Device/lunzn_fastrhino-r66s
   $(Device/rk3568)
@@ -520,6 +496,14 @@ define Device/sinovoip_bpi-r2-pro
 endef
 TARGET_DEVICES += sinovoip_bpi-r2-pro
 
+define Device/widora_mangopi-m28k
+  $(Device/rk3528)
+  DEVICE_VENDOR := Widora
+  DEVICE_MODEL := MangoPi M28K
+  DEVICE_PACKAGES := kmod-button-hotplug kmod-input-adc-keys kmod-r8169
+endef
+TARGET_DEVICES += widora_mangopi-m28k
+
 define Device/xunlong_orangepi-r1-plus
   $(Device/rk3328)
   DEVICE_VENDOR := Xunlong
@@ -535,3 +519,12 @@ define Device/xunlong_orangepi-r1-plus-lts
   DEVICE_PACKAGES := kmod-usb-net-rtl8152
 endef
 TARGET_DEVICES += xunlong_orangepi-r1-plus-lts
+
+define Device/embedfire_lubancat-2n
+  SOC := rk3568
+  KERNEL_LOADADDR := 0x03200000
+  DEVICE_VENDOR := EmbedFire
+  DEVICE_MODEL := LubanCat-2N
+  DEVICE_PACKAGES := kmod-r8125 -urngd kmod-ata-ahci
+endef
+TARGET_DEVICES += embedfire_lubancat-2n

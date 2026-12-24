@@ -16,7 +16,7 @@ fi
 generate_stp() {
 	# RSTP only with ustpd: without it the kernel falls back to slow 802.1D
 	[ -x /sbin/ustpd ] || return 0
-	# 61440: lowest possible priority, so OpenWrt never wins the root election
+	# 61440: lowest possible priority, so Nepal_Home_OP_01 never wins the root election
 	uci -q batch <<-EOF
 		set network.$1.stp='1'
 		set network.$1.priority='61440'

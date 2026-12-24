@@ -189,6 +189,13 @@ define U-Boot/hinlink-h28k-rk3528
     hinlink_h28k
 endef
 
+define U-Boot/mangopi-m28k-rk3528
+  $(U-Boot/rk3528/Default)
+  NAME:=MangoPi M28K
+  BUILD_DEVICES:= \
+    widora_mangopi-m28k
+endef
+
 define U-Boot/nanopi-zero2-rk3528
   $(U-Boot/rk3528/Default)
   NAME:=NanoPi R28S/Zero2
@@ -331,12 +338,6 @@ define U-Boot/rock-3b-rk3568
     radxa_rock-3b
 endef
 
-define U-Boot/lubancat-2-rk3568
-  $(U-Boot/rk3568/Default)
-  NAME:=LubanCat-2
-  BUILD_DEVICES:= \
-    embedfire_lubancat-2
-endef
 
 define U-Boot/lubancat-2n-rk3568
   $(U-Boot/rk3568/Default)
@@ -345,12 +346,6 @@ define U-Boot/lubancat-2n-rk3568
     embedfire_lubancat-2n
 endef
 
-define U-Boot/lubancat-2io-rk3568
-  $(U-Boot/rk3568/Default)
-  NAME:=LubanCat-2IO
-  BUILD_DEVICES:= \
-    embedfire_lubancat-2io
-endef
 
 # RK3576 boards
 
@@ -484,6 +479,7 @@ define U-Boot/luckfox-pico-mini-b-rv1103
 endef
 
 UBOOT_TARGETS := \
+  lubancat-2n-rk3568 \
   nanopc-t4-rk3399 \
   nanopi-r4s-rk3399 \
   rock-4c-plus-rk3399 \
@@ -502,6 +498,7 @@ UBOOT_TARGETS := \
   rock-pi-e-rk3328 \
   rock-pi-e-v3-rk3328 \
   hinlink-h28k-rk3528 \
+  mangopi-m28k-rk3528 \
   nanopi-zero2-rk3528 \
   radxa-e20c-rk3528 \
   rock-2-rk3528 \
@@ -531,10 +528,7 @@ UBOOT_TARGETS := \
   nanopi-r6s-rk3588s \
   rock5a-rk3588s \
   rock-5c-rk3588s \
-  luckfox-pico-mini-b-rv1103\
-  lubancat-2-rk3568 \
-  lubancat-2n-rk3568 \
-  lubancat-2io-rk3568
+  luckfox-pico-mini-b-rv1103
 
 UBOOT_CONFIGURE_VARS += USE_PRIVATE_LIBGCC=yes
 
