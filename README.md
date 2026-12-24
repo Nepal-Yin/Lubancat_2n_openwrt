@@ -22,13 +22,14 @@ cd Lubancat_2n_openwrt/
 git clone https://github.com/gSpotx2f/luci-app-temp-status.git package/temp-status-packages
 git clone https://github.com/gSpotx2f/luci-app-cpu-status.git package/cpu-status-packages
 
-git clone https://github.com/jerrykuku/luci-theme-argon.git package/luci-theme-argon
-
 git clone https://github.com/sbwml/luci-app-mosdns -b v5 package/mosdns
 git clone https://github.com/sbwml/v2ray-geodata package/v2ray-geodata
 
+git clone https://github.com/anothaDev/luci-theme-vantage.git package/luci-theme-vantage
+package/luci-theme-vantage/dev/build/sdk-build.sh
+
 make defconfig
-cat config/lubancat2n_config > .config
+wget https://www.vpncm.com/openwrt/lubancat2n_config -O .config
 
 make menuconfig
 ```
@@ -54,7 +55,7 @@ make V=s -j$(nproc) FORCE_UNSAFE_CONFIGURE=1
 
 ## 二次编译：
 ```
-cd LubanCatWrt
+cd Lubancat_2n_openwrt/
 git pull
 ./scripts/feeds update -a
 ./scripts/feeds install -a
